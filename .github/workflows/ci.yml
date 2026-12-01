@@ -36,7 +36,7 @@ jobs:
         with:
           tflint_version: ${{ env.TFLINT_TOOL_VERSION }}
 
-      - uses: j178/prek-action@44924fe9ef4a6f88253c4b6b1bf11c689d3ce53d # v3.1.0
+      - uses: j178/prek-action@7b101f8338a08d2bd6fdb3625e4e7692428763a3 # v3.1.1
         with:
           # Without a pin this installs whatever prek released most recently,
           # so a hostile release reaches CI with no change here. The version
@@ -83,4 +83,4 @@ jobs:
       # action reads the floor back out of the constraint, so editing the
       # constraint moves what CI tests in the same commit.
       - name: Validate at the declared Terraform floor
-        uses: stacklet/github-tooling/validate-min-terraform@3865043f45564294b8e447f9e8ea03a57ccca51d
+        uses: stacklet/github-tooling/validate-min-terraform@a1be6a139cc618ba7fc5729ca4658e698c1e9465
