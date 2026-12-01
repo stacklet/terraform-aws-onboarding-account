@@ -29,7 +29,7 @@ permissions: {}
 
 jobs:
   release:
-    uses: stacklet/github-tooling/.github/workflows/cut-release.yml@d5b3816baeac0706507e2119240fe0b793e1a1d3 # main
+    uses: stacklet/github-tooling/.github/workflows/cut-release.yml@a1be6a139cc618ba7fc5729ca4658e698c1e9465 # main
     # The ceiling for the called workflow, not what each job gets. It narrows
     # this to read for the job running the third-party action, and only its
     # publish job keeps write.
