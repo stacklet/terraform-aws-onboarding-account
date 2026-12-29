@@ -78,3 +78,28 @@ EOT
   type        = map(list(string))
   default     = {}
 }
+
+variable "eks_access" {
+  description = <<-EOT
+Give Stacklet's roles read access to every EKS cluster in `regions`, through an
+access entry for each role on each cluster.
+
+Clusters on the `CONFIG_MAP` authentication mode are skipped. Clusters are found
+when Terraform plans, so each apply also covers clusters created since the last.
+EOT
+  type        = bool
+  default     = false
+}
+
+variable "eks_execution_kubernetes_groups" {
+  description = <<-EOT
+Kubernetes groups to put every `execution_extra_roles` role in, on every cluster
+`eks_access` covers. The discover and default execution roles stay read only.
+
+Bind these groups to the permissions policies with actions need, using groups of
+their own rather than ones already bound to admin roles. Leave empty to keep
+policies read only.
+EOT
+  type        = list(string)
+  default     = []
+}

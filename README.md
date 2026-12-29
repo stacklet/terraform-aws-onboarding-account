@@ -53,6 +53,43 @@ module "account" {
 ```
 
 
+### EKS clusters
+
+Set `eks_access = true` to let Stacklet into the account's EKS clusters. For each
+cluster in `regions`, the module adds an access entry for the discover role and each
+execution role, with `AmazonEKSAdminViewPolicy` across the cluster. That policy
+reads every resource type Stacklet collects, secrets and RBAC objects included.
+Stacklet reaches a cluster as the same roles it reaches the account as, so no other
+role or trust is needed.
+
+Reading secrets returns their values, service account tokens included, and a token
+acts with its service account's permissions. Stacklet stores only secret metadata.
+
+```terraform
+module "account" {
+    source = "stacklet/onboarding-account/aws"
+    version = "0.3.0"
+
+    # ... as above ...
+
+    eks_access = true
+}
+```
+
+- Clusters must use the `API` or `API_AND_CONFIG_MAP` authentication mode. Clusters
+  on `CONFIG_MAP` are skipped.
+- Clusters are found when Terraform plans, so every apply also covers clusters
+  created since the last one. Re-apply after creating a cluster.
+- A role can have only one access entry on a cluster. Remove entries for these roles
+  that were made by hand or with CloudFormation before turning `eks_access` on, or
+  the apply fails.
+- For policies with actions, set `eks_execution_kubernetes_groups` to Kubernetes
+  groups of their own, and bind those groups to the permissions the actions need.
+  Every `execution_extra_roles` role is put in them; the discover and default
+  execution roles stay read only.
+- To grant a single cluster without Terraform, see the CloudFormation template in
+  Stacklet's guide to connecting EKS.
+
 ## Versioning
 
 This module is published to the [Terraform Registry](https://registry.terraform.io/modules/stacklet/onboarding-account/aws).
@@ -98,6 +135,8 @@ No modules.
 |------|------|
 | [aws_cloudwatch_event_rule.forward](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_event_rule) | resource |
 | [aws_cloudwatch_event_target.forward](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_event_target) | resource |
+| [aws_eks_access_entry.stacklet](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/eks_access_entry) | resource |
+| [aws_eks_access_policy_association.stacklet_read](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/eks_access_policy_association) | resource |
 | [aws_iam_policy.forward](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_policy) | resource |
 | [aws_iam_role.discover](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role) | resource |
 | [aws_iam_role.execution](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role) | resource |
@@ -112,6 +151,8 @@ No modules.
 | [aws_iam_role_policy_attachments_exclusive.execution](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy_attachments_exclusive) | resource |
 | [aws_iam_role_policy_attachments_exclusive.execution_extra](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy_attachments_exclusive) | resource |
 | [aws_caller_identity.current](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/caller_identity) | data source |
+| [aws_eks_cluster.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/eks_cluster) | data source |
+| [aws_eks_clusters.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/eks_clusters) | data source |
 | [aws_iam_policy.readonly_access](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy) | data source |
 | [aws_iam_policy_document.describe_augments](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy_document) | data source |
 | [aws_iam_policy_document.discover_assume](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy_document) | data source |
@@ -125,6 +166,8 @@ No modules.
 
 | Name | Description | Type | Default | Required |
 |------|-------------|------|---------|:--------:|
+| <a name="input_eks_access"></a> [eks\_access](#input\_eks\_access) | Give Stacklet's roles read access to every EKS cluster in `regions`, through an<br/>access entry for each role on each cluster.<br/><br/>Clusters on the `CONFIG_MAP` authentication mode are skipped. Clusters are found<br/>when Terraform plans, so each apply also covers clusters created since the last. | `bool` | `false` | no |
+| <a name="input_eks_execution_kubernetes_groups"></a> [eks\_execution\_kubernetes\_groups](#input\_eks\_execution\_kubernetes\_groups) | Kubernetes groups to put every `execution_extra_roles` role in, on every cluster<br/>`eks_access` covers. The discover and default execution roles stay read only.<br/><br/>Bind these groups to the permissions policies with actions need, using groups of<br/>their own rather than ones already bound to admin roles. Leave empty to keep<br/>policies read only. | `list(string)` | `[]` | no |
 | <a name="input_execution_extra_roles"></a> [execution\_extra\_roles](#input\_execution\_extra\_roles) | Additional roles to grant to Stacklet for policies execution.<br/><br/>If provided, this must be a map from the role name (which gets the prefix<br/>prepended) and a list of permissions to grant to the role in addition to the<br/>default read-only permissions. | `map(list(string))` | `{}` | no |
 | <a name="input_iam_path"></a> [iam\_path](#input\_iam\_path) | A path for created IAM roles. If set, it must include leading and trailing slashes. | `string` | `"/"` | no |
 | <a name="input_regions"></a> [regions](#input\_regions) | Regions in which resources should be created. | `list(string)` | n/a | yes |
@@ -141,6 +184,7 @@ No modules.
 | Name | Description |
 |------|-------------|
 | <a name="output_discover_role"></a> [discover\_role](#output\_discover\_role) | ARN for the resource-discovery role assumed by Stacklet AssetDB. |
+| <a name="output_eks_clusters"></a> [eks\_clusters](#output\_eks\_clusters) | EKS clusters Stacklet's roles were given access to, by region. |
 | <a name="output_execution_extra_roles"></a> [execution\_extra\_roles](#output\_execution\_extra\_roles) | ARNs for extra policy-execution roles assumed by Stacklet Execution. |
 | <a name="output_execution_role"></a> [execution\_role](#output\_execution\_role) | ARN for the default policy-execution role assumed by Stacklet Execution. |
 | <a name="output_forward_role"></a> [forward\_role](#output\_forward\_role) | ARN for the role used to forward cloud events to Stacklet.<br/><br/>Only created when target account is different from the current one. |
