@@ -85,7 +85,8 @@ module "account" {
   the apply fails.
 - For policies with actions, set `eks_execution_kubernetes_groups` to Kubernetes
   groups of their own, and bind those groups to the permissions the actions need.
-  The execution role and every `execution_extra_roles` role are put in them.
+  Every `execution_extra_roles` role is put in them; the discover and default
+  execution roles stay read only.
 - To grant a single cluster without Terraform, see the CloudFormation template in
   Stacklet's guide to connecting EKS.
 
@@ -166,7 +167,7 @@ No modules.
 | Name | Description | Type | Default | Required |
 |------|-------------|------|---------|:--------:|
 | <a name="input_eks_access"></a> [eks\_access](#input\_eks\_access) | Give Stacklet's roles read access to every EKS cluster in `regions`, through an<br/>access entry for each role on each cluster.<br/><br/>Clusters on the `CONFIG_MAP` authentication mode are skipped. Clusters are found<br/>when Terraform plans, so each apply also covers clusters created since the last. | `bool` | `false` | no |
-| <a name="input_eks_execution_kubernetes_groups"></a> [eks\_execution\_kubernetes\_groups](#input\_eks\_execution\_kubernetes\_groups) | Kubernetes groups to put the execution role and every `execution_extra_roles` role<br/>in, on every cluster `eks_access` covers.<br/><br/>Bind these groups to the permissions policies with actions need, using groups of<br/>their own rather than ones already bound to admin roles. Leave empty to keep<br/>policies read only. | `list(string)` | `[]` | no |
+| <a name="input_eks_execution_kubernetes_groups"></a> [eks\_execution\_kubernetes\_groups](#input\_eks\_execution\_kubernetes\_groups) | Kubernetes groups to put every `execution_extra_roles` role in, on every cluster<br/>`eks_access` covers. The discover and default execution roles stay read only.<br/><br/>Bind these groups to the permissions policies with actions need, using groups of<br/>their own rather than ones already bound to admin roles. Leave empty to keep<br/>policies read only. | `list(string)` | `[]` | no |
 | <a name="input_execution_extra_roles"></a> [execution\_extra\_roles](#input\_execution\_extra\_roles) | Additional roles to grant to Stacklet for policies execution.<br/><br/>If provided, this must be a map from the role name (which gets the prefix<br/>prepended) and a list of permissions to grant to the role in addition to the<br/>default read-only permissions. | `map(list(string))` | `{}` | no |
 | <a name="input_iam_path"></a> [iam\_path](#input\_iam\_path) | A path for created IAM roles. If set, it must include leading and trailing slashes. | `string` | `"/"` | no |
 | <a name="input_regions"></a> [regions](#input\_regions) | Regions in which resources should be created. | `list(string)` | n/a | yes |

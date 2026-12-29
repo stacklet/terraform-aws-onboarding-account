@@ -93,8 +93,8 @@ EOT
 
 variable "eks_execution_kubernetes_groups" {
   description = <<-EOT
-Kubernetes groups to put the execution role and every `execution_extra_roles` role
-in, on every cluster `eks_access` covers.
+Kubernetes groups to put every `execution_extra_roles` role in, on every cluster
+`eks_access` covers. The discover and default execution roles stay read only.
 
 Bind these groups to the permissions policies with actions need, using groups of
 their own rather than ones already bound to admin roles. Leave empty to keep

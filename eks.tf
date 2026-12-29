@@ -3,11 +3,12 @@
 locals {
   eks_regions = var.eks_access ? toset(var.regions) : toset([])
 
-  # Every role Stacklet reaches a cluster as, with the Kubernetes groups it's put in.
+  # Every role Stacklet reaches a cluster as, with the Kubernetes groups it's put in. Only
+  # the extra execution roles, which policies with actions run as, are put in groups.
   eks_principals = merge(
     {
       discover  = { arn = aws_iam_role.discover.arn, groups = [] }
-      execution = { arn = aws_iam_role.execution.arn, groups = var.eks_execution_kubernetes_groups }
+      execution = { arn = aws_iam_role.execution.arn, groups = [] }
     },
     {
       for name, role in aws_iam_role.execution_extra :
