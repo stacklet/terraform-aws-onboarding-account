@@ -24,5 +24,9 @@ output "execution_extra_roles" {
 
 output "eks_clusters" {
   description = "EKS clusters Stacklet's roles were given access to, by region."
-  value       = { for region, clusters in data.aws_eks_clusters.this : region => sort(tolist(clusters.names)) }
+  value = {
+    for region in local.eks_regions : region => sort([
+      for c in values(local.eks_clusters) : c.cluster if c.region == region
+    ])
+  }
 }

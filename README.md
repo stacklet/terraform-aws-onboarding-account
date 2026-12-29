@@ -58,9 +58,12 @@ module "account" {
 Set `eks_access = true` to let Stacklet into the account's EKS clusters. For each
 cluster in `regions`, the module adds an access entry for the discover role and each
 execution role, with `AmazonEKSAdminViewPolicy` across the cluster. That policy
-reads every resource type Stacklet collects, secrets and RBAC objects included, with
-no write access. Stacklet reaches a cluster as the same roles it reaches the
-account as, so no other role or trust is needed.
+reads every resource type Stacklet collects, secrets and RBAC objects included.
+Stacklet reaches a cluster as the same roles it reaches the account as, so no other
+role or trust is needed.
+
+Reading secrets returns their values, service account tokens included, and a token
+acts with its service account's permissions. Stacklet stores only secret metadata.
 
 ```terraform
 module "account" {
@@ -73,12 +76,16 @@ module "account" {
 }
 ```
 
-- Clusters must use the `API` or `API_AND_CONFIG_MAP` authentication mode.
-- Clusters are found at apply time. Re-apply after creating a cluster, or add the
-  access entries to it by hand.
+- Clusters must use the `API` or `API_AND_CONFIG_MAP` authentication mode. Clusters
+  on `CONFIG_MAP` are skipped.
+- Clusters are found when Terraform plans, so every apply also covers clusters
+  created since the last one. Re-apply after creating a cluster.
+- A role can have only one access entry on a cluster. Remove entries for these roles
+  that were made by hand or with CloudFormation before turning `eks_access` on, or
+  the apply fails.
 - For policies with actions, set `eks_execution_kubernetes_groups` to Kubernetes
-  groups the execution roles are put in, and bind those groups to the permissions
-  the actions need.
+  groups of their own, and bind those groups to the permissions the actions need.
+  The execution role and every `execution_extra_roles` role are put in them.
 - To grant a single cluster without Terraform, see the CloudFormation template in
   Stacklet's guide to connecting EKS.
 
@@ -143,6 +150,7 @@ No modules.
 | [aws_iam_role_policy_attachments_exclusive.execution](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy_attachments_exclusive) | resource |
 | [aws_iam_role_policy_attachments_exclusive.execution_extra](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy_attachments_exclusive) | resource |
 | [aws_caller_identity.current](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/caller_identity) | data source |
+| [aws_eks_cluster.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/eks_cluster) | data source |
 | [aws_eks_clusters.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/eks_clusters) | data source |
 | [aws_iam_policy.readonly_access](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy) | data source |
 | [aws_iam_policy_document.describe_augments](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy_document) | data source |
@@ -157,8 +165,8 @@ No modules.
 
 | Name | Description | Type | Default | Required |
 |------|-------------|------|---------|:--------:|
-| <a name="input_eks_access"></a> [eks\_access](#input\_eks\_access) | Give Stacklet's roles read access to every EKS cluster in `regions`, through an<br/>access entry for each role on each cluster.<br/><br/>Clusters must use the `API` or `API_AND_CONFIG_MAP` authentication mode. Clusters<br/>are found at apply time, so re-apply after creating one. | `bool` | `false` | no |
-| <a name="input_eks_execution_kubernetes_groups"></a> [eks\_execution\_kubernetes\_groups](#input\_eks\_execution\_kubernetes\_groups) | Kubernetes groups to put the execution roles in, on every cluster `eks_access` covers.<br/><br/>Bind these groups to the permissions policies with actions need. Leave empty to keep<br/>policies read only. | `list(string)` | `[]` | no |
+| <a name="input_eks_access"></a> [eks\_access](#input\_eks\_access) | Give Stacklet's roles read access to every EKS cluster in `regions`, through an<br/>access entry for each role on each cluster.<br/><br/>Clusters on the `CONFIG_MAP` authentication mode are skipped. Clusters are found<br/>when Terraform plans, so each apply also covers clusters created since the last. | `bool` | `false` | no |
+| <a name="input_eks_execution_kubernetes_groups"></a> [eks\_execution\_kubernetes\_groups](#input\_eks\_execution\_kubernetes\_groups) | Kubernetes groups to put the execution role and every `execution_extra_roles` role<br/>in, on every cluster `eks_access` covers.<br/><br/>Bind these groups to the permissions policies with actions need, using groups of<br/>their own rather than ones already bound to admin roles. Leave empty to keep<br/>policies read only. | `list(string)` | `[]` | no |
 | <a name="input_execution_extra_roles"></a> [execution\_extra\_roles](#input\_execution\_extra\_roles) | Additional roles to grant to Stacklet for policies execution.<br/><br/>If provided, this must be a map from the role name (which gets the prefix<br/>prepended) and a list of permissions to grant to the role in addition to the<br/>default read-only permissions. | `map(list(string))` | `{}` | no |
 | <a name="input_iam_path"></a> [iam\_path](#input\_iam\_path) | A path for created IAM roles. If set, it must include leading and trailing slashes. | `string` | `"/"` | no |
 | <a name="input_regions"></a> [regions](#input\_regions) | Regions in which resources should be created. | `list(string)` | n/a | yes |
