@@ -78,3 +78,26 @@ EOT
   type        = map(list(string))
   default     = {}
 }
+
+variable "eks_access" {
+  description = <<-EOT
+Give Stacklet's roles read access to every EKS cluster in `regions`, through an
+access entry for each role on each cluster.
+
+Clusters must use the `API` or `API_AND_CONFIG_MAP` authentication mode. Clusters
+are found at apply time, so re-apply after creating one.
+EOT
+  type        = bool
+  default     = false
+}
+
+variable "eks_execution_kubernetes_groups" {
+  description = <<-EOT
+Kubernetes groups to put the execution roles in, on every cluster `eks_access` covers.
+
+Bind these groups to the permissions policies with actions need. Leave empty to keep
+policies read only.
+EOT
+  type        = list(string)
+  default     = []
+}

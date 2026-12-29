@@ -53,6 +53,35 @@ module "account" {
 ```
 
 
+### EKS clusters
+
+Set `eks_access = true` to let Stacklet into the account's EKS clusters. For each
+cluster in `regions`, the module adds an access entry for the discover role and each
+execution role, with `AmazonEKSAdminViewPolicy` across the cluster. That policy
+reads every resource type Stacklet collects, secrets and RBAC objects included, with
+no write access. Stacklet reaches a cluster as the same roles it reaches the
+account as, so no other role or trust is needed.
+
+```terraform
+module "account" {
+    source = "stacklet/onboarding-account/aws"
+    version = "0.3.0"
+
+    # ... as above ...
+
+    eks_access = true
+}
+```
+
+- Clusters must use the `API` or `API_AND_CONFIG_MAP` authentication mode.
+- Clusters are found at apply time. Re-apply after creating a cluster, or add the
+  access entries to it by hand.
+- For policies with actions, set `eks_execution_kubernetes_groups` to Kubernetes
+  groups the execution roles are put in, and bind those groups to the permissions
+  the actions need.
+- To grant a single cluster without Terraform, see the CloudFormation template in
+  Stacklet's guide to connecting EKS.
+
 ## Versioning
 
 This module is published to the [Terraform Registry](https://registry.terraform.io/modules/stacklet/onboarding-account/aws).
@@ -98,6 +127,8 @@ No modules.
 |------|------|
 | [aws_cloudwatch_event_rule.forward](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_event_rule) | resource |
 | [aws_cloudwatch_event_target.forward](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_event_target) | resource |
+| [aws_eks_access_entry.stacklet](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/eks_access_entry) | resource |
+| [aws_eks_access_policy_association.stacklet_read](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/eks_access_policy_association) | resource |
 | [aws_iam_policy.forward](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_policy) | resource |
 | [aws_iam_role.discover](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role) | resource |
 | [aws_iam_role.execution](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role) | resource |
@@ -112,6 +143,7 @@ No modules.
 | [aws_iam_role_policy_attachments_exclusive.execution](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy_attachments_exclusive) | resource |
 | [aws_iam_role_policy_attachments_exclusive.execution_extra](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy_attachments_exclusive) | resource |
 | [aws_caller_identity.current](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/caller_identity) | data source |
+| [aws_eks_clusters.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/eks_clusters) | data source |
 | [aws_iam_policy.readonly_access](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy) | data source |
 | [aws_iam_policy_document.describe_augments](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy_document) | data source |
 | [aws_iam_policy_document.discover_assume](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy_document) | data source |
@@ -125,7 +157,9 @@ No modules.
 
 | Name | Description | Type | Default | Required |
 |------|-------------|------|---------|:--------:|
-| <a name="input_execution_extra_roles"></a> [execution\_extra\_roles](#input\_execution\_extra\_roles) | Additional roles to grant to Stacklet for policies execution.<br/><br/>If provided, this must be a map from the role name (which gets the prefix<br/>prepended) and a list of permissions to grant to the role in addition to the<br/>default read-only permissions. | `map(list(string))` | `{}` | no |
+| <a name="input_eks_access"></a> [eks\_access](#input\_eks\_access) | Give Stacklet's roles read access to every EKS cluster in `regions`, through an<br>access entry for each role on each cluster.<br><br>Clusters must use the `API` or `API_AND_CONFIG_MAP` authentication mode. Clusters<br>are found at apply time, so re-apply after creating one. | `bool` | `false` | no |
+| <a name="input_eks_execution_kubernetes_groups"></a> [eks\_execution\_kubernetes\_groups](#input\_eks\_execution\_kubernetes\_groups) | Kubernetes groups to put the execution roles in, on every cluster `eks_access` covers.<br><br>Bind these groups to the permissions policies with actions need. Leave empty to keep<br>policies read only. | `list(string)` | `[]` | no |
+| <a name="input_execution_extra_roles"></a> [execution\_extra\_roles](#input\_execution\_extra\_roles) | Additional roles to grant to Stacklet for policies execution.<br><br>If provided, this must be a map from the role name (which gets the prefix<br>prepended) and a list of permissions to grant to the role in addition to the<br>default read-only permissions. | `map(list(string))` | `{}` | no |
 | <a name="input_iam_path"></a> [iam\_path](#input\_iam\_path) | A path for created IAM roles. If set, it must include leading and trailing slashes. | `string` | `"/"` | no |
 | <a name="input_regions"></a> [regions](#input\_regions) | Regions in which resources should be created. | `list(string)` | n/a | yes |
 | <a name="input_resource_prefix"></a> [resource\_prefix](#input\_resource\_prefix) | An arbitrary prefix prepended to names of created resources. | `string` | n/a | yes |
@@ -133,7 +167,7 @@ No modules.
 | <a name="input_stacklet_assetdb_role_arn"></a> [stacklet\_assetdb\_role\_arn](#input\_stacklet\_assetdb\_role\_arn) | ARN for the role used by AssetDB - Provided by Stacklet. | `string` | n/a | yes |
 | <a name="input_stacklet_execution_role_arn"></a> [stacklet\_execution\_role\_arn](#input\_stacklet\_execution\_role\_arn) | ARN for the role used by policies Execution - Provided by Stacklet. | `string` | n/a | yes |
 | <a name="input_stacklet_external_id"></a> [stacklet\_external\_id](#input\_stacklet\_external\_id) | ID of the Stacklet deployment to restrict what can assume the roles - Provided by Stacklet. | `string` | n/a | yes |
-| <a name="input_stacklet_remediation_role_arn"></a> [stacklet\_remediation\_role\_arn](#input\_stacklet\_remediation\_role\_arn) | ARN for an additional role allowed to assume the policy execution roles.<br/><br/>Only used with AssumeRole chaining, to allow remediation. Set it to the remediation<br/>access role, which Stacklet goes through for policies that have actions. Leave it<br/>unset to allow only read only policies. | `string` | `null` | no |
+| <a name="input_stacklet_remediation_role_arn"></a> [stacklet\_remediation\_role\_arn](#input\_stacklet\_remediation\_role\_arn) | ARN for an additional role allowed to assume the policy execution roles.<br><br>Only used with AssumeRole chaining, to allow remediation. Set it to the remediation<br>access role, which Stacklet goes through for policies that have actions. Leave it<br>unset to allow only read only policies. | `string` | `null` | no |
 | <a name="input_stacklet_target_event_bus_name"></a> [stacklet\_target\_event\_bus\_name](#input\_stacklet\_target\_event\_bus\_name) | Target event bus for event forwarding - Provided by Stacklet. | `string` | `"default"` | no |
 
 ## Outputs
@@ -141,7 +175,8 @@ No modules.
 | Name | Description |
 |------|-------------|
 | <a name="output_discover_role"></a> [discover\_role](#output\_discover\_role) | ARN for the resource-discovery role assumed by Stacklet AssetDB. |
+| <a name="output_eks_clusters"></a> [eks\_clusters](#output\_eks\_clusters) | EKS clusters Stacklet's roles were given access to, by region. |
 | <a name="output_execution_extra_roles"></a> [execution\_extra\_roles](#output\_execution\_extra\_roles) | ARNs for extra policy-execution roles assumed by Stacklet Execution. |
 | <a name="output_execution_role"></a> [execution\_role](#output\_execution\_role) | ARN for the default policy-execution role assumed by Stacklet Execution. |
-| <a name="output_forward_role"></a> [forward\_role](#output\_forward\_role) | ARN for the role used to forward cloud events to Stacklet.<br/><br/>Only created when target account is different from the current one. |
+| <a name="output_forward_role"></a> [forward\_role](#output\_forward\_role) | ARN for the role used to forward cloud events to Stacklet.<br><br>Only created when target account is different from the current one. |
 <!-- END_TF_DOCS -->

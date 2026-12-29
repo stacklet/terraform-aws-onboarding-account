@@ -21,3 +21,8 @@ output "execution_extra_roles" {
   description = "ARNs for extra policy-execution roles assumed by Stacklet Execution."
   value       = length(aws_iam_role.execution_extra) > 0 ? [for r in aws_iam_role.execution_extra : r.arn] : null
 }
+
+output "eks_clusters" {
+  description = "EKS clusters Stacklet's roles were given access to, by region."
+  value       = { for region, clusters in data.aws_eks_clusters.this : region => sort(tolist(clusters.names)) }
+}
